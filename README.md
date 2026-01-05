@@ -1,6 +1,8 @@
 # Expense Tracker API
 
-A Spring Boot 3.x REST API for managing personal expenses with support for expense items, receipt images, and category-based organization.
+A Spring Boot 3.x REST API for managing personal expenses with support for multi-user authentication, expense items, receipt images, and category-based organization.
+
+> 📘 **For detailed technical specifications, API reference, and architecture documentation, see [TECHSPECS.md](TECHSPECS.md)**
 
 ## 🛠️ Tech Stack
 
@@ -85,190 +87,61 @@ Open your browser and navigate to:
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - OpenAPI JSON: http://localhost:8080/api-docs
 
-## 📡 API Endpoints
+## 📡 API Endpoints Overview
 
-### Authentication Endpoints (Public)
+### Authentication (Public)
+- `POST /api/v1/auth/register` - Register a new user
+- `POST /api/v1/auth/login` - Login and receive JWT token
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/v1/auth/register` | Register a new user |
-| POST | `/api/v1/auth/login` | Login and get JWT token |
+### Expenses (Requires Authentication)
+- `POST /api/v1/expenses` - Create expense
+- `GET /api/v1/expenses` - List expenses (with filters & pagination)
+- `GET /api/v1/expenses/{id}` - Get expense by ID
+- `PATCH /api/v1/expenses/{id}` - Update expense
+- `DELETE /api/v1/expenses/{id}` - Delete expense
 
-### Expense Endpoints (Authenticated)
+**Authentication:** All expense endpoints require `Authorization: Bearer <token>` header.
 
-All expense endpoints require a valid JWT token in the `Authorization` header: `Bearer <token>`
+**User Isolation:** Each user can only access their own expenses.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/v1/expenses` | Create a new expense |
-| GET | `/api/v1/expenses` | List expenses (paginated + filters) |
-| GET | `/api/v1/expenses/{id}` | Get expense by ID |
-| PATCH | `/api/v1/expenses/{id}` | Partially update an expense |
-| DELETE | `/api/v1/expenses/{id}` | Delete an expense |
+> 📘 **For complete API documentation with request/response examples, see [TECHSPECS.md](TECHSPECS.md#-api-reference)**
 
-**Note:** Each user can only access their own expenses. User isolation is enforced at the repository level.
+## 🚀 Quick Start Examples
 
-### Query Parameters for List Expenses
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `page` | int | Page number (0-indexed) |
-| `size` | int | Page size (default: 20) |
-| `sort` | string | Sort field and direction (e.g., `expenseDate,desc`) |
-| `from` | date | Filter expenses from date (ISO format: YYYY-MM-DD) |
-| `to` | date | Filter expenses to date |
-| `minAmount` | decimal | Minimum amount filter |
-| `maxAmount` | decimal | Maximum amount filter |
-| `category` | string | Filter by category |
-| `search` | string | Search in description |
-
-### Example Requests
-
-**Register a New User:**
+**1. Register a user:**
 ```bash
 curl -X POST http://localhost:8080/api/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{
-    "username": "john_doe",
-    "email": "john@example.com",
-    "password": "password123"
-  }'
+  -d '{"username":"john_doe","email":"john@example.com","password":"password123"}'
 ```
 
-Response:
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "userId": "550e8400-e29b-41d4-a716-446655440000",
-  "username": "john_doe"
-}
-```
-
-**Login:**
+**2. Login and get token:**
 ```bash
 curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{
-    "username": "john_doe",
-    "password": "password123"
-  }'
+  -d '{"username":"john_doe","password":"password123"}'
 ```
 
-**Create Expense (with authentication):**
+**3. Create an expense (use token from step 2):**
 ```bash
 curl -X POST http://localhost:8080/api/v1/expenses \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your-jwt-token>" \
+  -H "Authorization: Bearer <your-token>" \
   -d '{
     "amount": 99.99,
     "currency": "USD",
     "category": "FOOD",
-    "description": "Lunch at restaurant",
+    "description": "Lunch",
     "expenseDate": "2024-01-15",
-    "paymentMethod": "CREDIT_CARD",
-    "items": [
-      {
-        "name": "Burger",
-        "quantity": 2,
-        "unitPrice": 15.99
-      }
-    ],
-    "images": [
-      {
-        "s3Key": "receipts/2024/01/receipt-001.jpg",
-        "url": "https://example.com/receipt.jpg",
-        "type": "RECEIPT"
-      }
-    ]
+    "paymentMethod": "CREDIT_CARD"
   }'
 ```
 
-**Get Expenses with Filters:**
+**4. List your expenses:**
 ```bash
-curl "http://localhost:8080/api/v1/expenses?from=2024-01-01&to=2024-01-31&category=FOOD&minAmount=50"
+curl "http://localhost:8080/api/v1/expenses?category=FOOD&from=2024-01-01" \
+  -H "Authorization: Bearer <your-token>"
 ```
-
-**Get Single Expense:**
-```bash
-curl http://localhost:8080/api/v1/expenses/{expense-id}
-```
-
-**Update Expense:**
-```bash
-curl -X PATCH http://localhost:8080/api/v1/expenses/{expense-id} \
-  -H "Content-Type: application/json" \
-  -d '{
-    "amount": 120.00,
-    "description": "Updated description"
-  }'
-```
-
-**Delete Expense:**
-```bash
-curl -X DELETE http://localhost:8080/api/v1/expenses/{expense-id}
-```
-
-## 📁 Project Structure
-
-```
-src/main/java/com/ginotamaca/projects/expensetracker/
-├── Main.java                          # Spring Boot entry point
-├── config/
-│   └── OpenApiConfig.java             # Swagger/OpenAPI configuration
-├── controller/
-│   └── ExpenseController.java         # REST controller
-├── domain/
-│   ├── entity/
-│   │   ├── Expense.java               # Main expense entity
-│   │   ├── ExpenseItem.java           # Line item entity
-│   │   └── ExpenseImage.java          # Image/receipt entity
-│   └── enums/
-│       ├── Category.java              # Expense categories
-│       └── ImageType.java             # Image types
-├── dto/
-│   ├── request/
-│   │   ├── CreateExpenseRequest.java
-│   │   ├── CreateExpenseItemRequest.java
-│   │   ├── ImageRequest.java
-│   │   └── UpdateExpenseRequest.java
-│   └── response/
-│       ├── ApiErrorResponse.java
-│       ├── ExpenseResponse.java
-│       ├── ExpenseItemResponse.java
-│       └── ExpenseImageResponse.java
-├── exception/
-│   ├── EntityNotFoundException.java
-│   └── GlobalExceptionHandler.java    # @ControllerAdvice
-├── mapper/
-│   └── ExpenseMapper.java             # MapStruct mapper
-├── repository/
-│   ├── ExpenseRepository.java
-│   ├── ExpenseItemRepository.java
-│   ├── ExpenseImageRepository.java
-│   └── specification/
-│       └── ExpenseSpecification.java  # JPA Specifications
-└── service/
-    ├── ExpenseService.java
-    ├── S3Service.java                 # S3 interface
-    └── impl/
-        ├── ExpenseServiceImpl.java
-        └── LocalS3StubService.java    # S3 stub implementation
-
-src/main/resources/
-├── application.yml                    # Main configuration
-└── db/migration/
-    └── V1__create_schema.sql          # Flyway migration
-```
-
-## 🗄️ Database Schema
-
-The application uses three normalized tables:
-
-- **expenses** - Main expense records
-- **expense_items** - Line items for each expense
-- **expense_images** - Receipt/image metadata
-
-UUIDs are stored as `CHAR(36)` for portability.
 
 ## 🧪 Running Tests
 
@@ -276,30 +149,34 @@ UUIDs are stored as `CHAR(36)` for portability.
 # Run all tests
 mvn test
 
+# Run specific test
+mvn test -Dtest=UserIsolationIT
+
 # Run with coverage report
 mvn test jacoco:report
 ```
 
 Tests use H2 in-memory database with MySQL compatibility mode.
 
-## 📝 Categories
+> 📘 **For testing strategy and configuration details, see [TECHSPECS.md](TECHSPECS.md#-testing-strategy)**
 
-Available expense categories:
-- `FOOD` - Food & Dining
-- `TRANSPORTATION` - Transportation
-- `GROCERIES` - Groceries
-- `RENT` - Rent & Housing
-- `UTILITIES` - Utilities
-- `ENTERTAINMENT` - Entertainment
-- `HEALTH` - Health & Medical
-- `EDUCATION` - Education
-- `SHOPPING` - Shopping
-- `TRAVEL` - Travel
-- `PERSONAL_CARE` - Personal Care
-- `INSURANCE` - Insurance
-- `SAVINGS` - Savings & Investments
-- `GIFTS` - Gifts & Donations
-- `OTHER` - Other
+## 📚 Documentation
+
+- **[TECHSPECS.md](TECHSPECS.md)** - Complete technical specifications including:
+  - Architecture overview
+  - Detailed project structure
+  - Database schema
+  - Complete API reference with examples
+  - Security architecture
+  - Testing strategy
+  - Configuration reference
+  - Deployment considerations
+
+## 🗂️ Available Expense Categories
+
+`FOOD`, `TRANSPORTATION`, `GROCERIES`, `RENT`, `UTILITIES`, `ENTERTAINMENT`, `HEALTH`, `EDUCATION`, `SHOPPING`, `TRAVEL`, `PERSONAL_CARE`, `INSURANCE`, `SAVINGS`, `GIFTS`, `OTHER`
+
+> 📘 **For category descriptions and display names, see [TECHSPECS.md](TECHSPECS.md#-expense-categories)**
 
 ## 🔮 Future Improvements (TODOs)
 
@@ -330,12 +207,19 @@ MIT License
 
 ---
 
-## Run Checklist
+## ✅ Run Checklist
 
-- [ ] MySQL is running on localhost:3306
+- [ ] MySQL is running on `localhost:3306`
 - [ ] Database `expense_tracker` exists
-- [ ] Run `mvn clean install` (should pass)
+- [ ] Run `mvn clean install` (should pass all tests)
 - [ ] Run `mvn spring-boot:run`
-- [ ] Access http://localhost:8080/swagger-ui.html
-- [ ] POST an expense and GET it back ✅
+- [ ] Access Swagger UI at http://localhost:8080/swagger-ui.html
+- [ ] Register a user via `/api/v1/auth/register`
+- [ ] Login and get JWT token via `/api/v1/auth/login`
+- [ ] Create an expense with the token
+- [ ] Retrieve your expense ✅
+
+## 📄 License
+
+MIT License
 

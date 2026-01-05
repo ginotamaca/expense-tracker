@@ -1,0 +1,51 @@
+Goal
+Implement a multi-user foundation in a Java Spring Boot (Maven) app so each user's expenses are isolated.
+Context
+- Languages/frameworks: Java, Spring Boot, Maven, SQL, Flyway
+- Authentication: BCrypt for password hashing, JWT (bearer token) for auth
+- Testing: Unit and integration tests (H2 in MySQL mode)
+Requirements (concise)
+1. Domain & Migration
+- Add a User entity with fields:
+id, username, email, passwordHash, createdAt, updatedAt
+- Add user_id column to the expense table.
+- Flyway migration: keep a single baseline migration file (e.g., V1__init.sql) that creates both user and expense tables with the user_id foreign key.
+- Since DB is not yet deployed, merge changes into this one file instead of creating V2__....
+2. Auth & User Context
+- Implement AuthController with endpoints:
+- POST /register → creates user, returns JWT
+- POST /login → authenticates user, returns JWT
+- Use BCrypt for password hashing (never log raw passwords).
+- Implement JwtAuthenticationFilter to validate tokens and set authentication.
+- Implement UserContextHolder (request-scoped) and UserExtractor that reads user_id from the authenticated principal and exposes it to services.
+- Ensure UserContextHolder is cleared after each request to avoid leaks.
+3. Repositories & Services
+- Update ExpenseRepository and ExpenseService so all queries include user_id predicate.
+- Prefer centralizing the user_id filter in a repository base or helper to avoid accidental bypass.
+4. Tests
+- Unit tests for authentication and UserContextHolder.
+- Integration test:
+- Register User A, create expense as A
+- Register User B, assert B cannot access A’s expense
+- Use H2 in MySQL mode
+
+Files to Generate/Modify
+- src/main/java/.../domain/User.java
+- src/main/resources/db/migration/V1__init.sql (single baseline migration)
+- src/main/java/.../web/AuthController.java
+- src/main/java/.../security/JwtAuthenticationFilter.java
+- src/main/java/.../user/UserContextHolder.java
+- src/main/java/.../user/UserExtractor.java
+- src/main/java/.../repository/ExpenseRepository.java (add user predicate)
+- src/main/java/.../service/ExpenseService.java
+- src/test/java/.../AuthTests.java
+- src/test/java/.../UserIsolationIT.java
+
+Constraints & Notes
+- Use BCrypt; never log raw passwords.
+- Clear user context after each request to avoid leaks.
+- Keep auth simple (JWT bearer); prepare for future OAuth2.
+- Centralize user filtering so queries cannot skip the user_id check.
+
+✨ This version removes all “Tenant” wording, replaces it with “User,” and ensures you only maintain one Flyway migration file (V1__init.sql) until you deploy.
+Would you like me to draft the PR-style patches (short code diffs) for each file next, so you can see exactly how the changes look in code?

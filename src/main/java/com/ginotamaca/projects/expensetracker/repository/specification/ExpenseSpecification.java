@@ -75,7 +75,12 @@ public final class ExpenseSpecification {
     }
 
     public static Specification<Expense> hasUserId(String userId) {
-        return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("userId"), userId);
+        return (root, query, criteriaBuilder) -> {
+            if (userId == null) {
+                return criteriaBuilder.conjunction();
+            }
+            return criteriaBuilder.equal(root.get("userId"), userId);
+        };
     }
 
     /**

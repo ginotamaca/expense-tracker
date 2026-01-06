@@ -1,11 +1,14 @@
 package com.ginotamaca.projects.expensetracker.service;
 
 import com.ginotamaca.projects.expensetracker.domain.enums.Category;
+import com.ginotamaca.projects.expensetracker.domain.enums.ImageType;
 import com.ginotamaca.projects.expensetracker.dto.request.CreateExpenseRequest;
 import com.ginotamaca.projects.expensetracker.dto.request.UpdateExpenseRequest;
+import com.ginotamaca.projects.expensetracker.dto.response.ExpenseImageResponse;
 import com.ginotamaca.projects.expensetracker.dto.response.ExpenseResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -67,5 +70,15 @@ public interface ExpenseService {
      * @param id the expense ID
      */
     void deleteExpense(String id);
+
+    /**
+     * Upload an image to an expense.
+     *
+     * @param expenseId the expense ID
+     * @param file      the image file
+     * @param imageType the type of image (RECEIPT, OTHER)
+     * @return the uploaded image response
+     */
+    ExpenseImageResponse uploadImage(String expenseId, MultipartFile file, ImageType imageType);
 }
 

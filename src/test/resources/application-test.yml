@@ -17,11 +17,23 @@ spring:
   flyway:
     enabled: false
     locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
 
 app:
   jwt:
     secret: +lf6W+SE2T6U71Y73voatiJbLcUYyNg699UUkwbJF18=
     expiration-ms: 86400000
+  s3:
+    enabled: false
+    bucket-name: test-bucket
+    region: us-east-1
+    access-key: test-access-key
+    secret-key: test-secret-key
+    max-file-size-mb: 10
+    allowed-content-types: image/jpeg,image/png,image/webp
 
 logging:
   level:

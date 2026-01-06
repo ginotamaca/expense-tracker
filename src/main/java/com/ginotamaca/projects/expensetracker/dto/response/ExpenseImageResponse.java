@@ -18,9 +18,12 @@ import java.time.Instant;
 public class ExpenseImageResponse {
 
     private String id;
+    private String expenseId;
     private String s3Key;
     private String url;
-    private ImageType type;
+    private String contentType;
+    private Long sizeBytes;
+    private ImageType imageType;
     private Instant uploadedAt;
 }
 

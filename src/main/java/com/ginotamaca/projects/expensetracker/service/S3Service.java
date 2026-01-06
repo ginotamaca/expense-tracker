@@ -1,10 +1,22 @@
 package com.ginotamaca.projects.expensetracker.service;
 
+import java.io.InputStream;
+
 /**
  * Service interface for S3 operations.
- * TODO: Implement actual S3 integration with AWS SDK.
  */
 public interface S3Service {
+
+    /**
+     * Upload a file to S3.
+     *
+     * @param inputStream the file input stream
+     * @param contentType the content type of the file
+     * @param s3Key       the S3 object key
+     * @param sizeBytes   the file size in bytes
+     * @return the S3 URL of the uploaded file
+     */
+    String uploadFile(InputStream inputStream, String contentType, String s3Key, long sizeBytes);
 
     /**
      * Generate a pre-signed URL for accessing an S3 object.
@@ -17,7 +29,7 @@ public interface S3Service {
     /**
      * Generate an upload URL for uploading a file to S3.
      *
-     * @param key the S3 object key
+     * @param key         the S3 object key
      * @param contentType the content type of the file
      * @return the pre-signed upload URL
      */

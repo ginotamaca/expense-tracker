@@ -49,8 +49,12 @@ public interface ExpenseMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "expense", ignore = true)
     @Mapping(target = "uploadedAt", ignore = true)
+    @Mapping(target = "contentType", ignore = true)
+    @Mapping(target = "sizeBytes", ignore = true)
+    @Mapping(source = "type", target = "imageType")
     ExpenseImage toImageEntity(ImageRequest request);
 
+    @Mapping(target = "expenseId", expression = "java(image.getExpense() != null ? image.getExpense().getId() : null)")
     ExpenseImageResponse toImageResponse(ExpenseImage image);
 
     List<ExpenseImageResponse> toImageResponseList(List<ExpenseImage> images);

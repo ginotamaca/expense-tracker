@@ -50,7 +50,9 @@ CREATE TABLE expense_images (
     expense_id CHAR(36) NOT NULL,
     s3_key VARCHAR(512),
     url VARCHAR(1024),
-    type VARCHAR(50) NOT NULL COMMENT 'RECEIPT, ITEM_IMAGE, OTHER',
+    content_type VARCHAR(100) COMMENT 'MIME type of the image',
+    size_bytes BIGINT COMMENT 'File size in bytes',
+    image_type VARCHAR(20) DEFAULT 'RECEIPT' COMMENT 'RECEIPT, OTHER',
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE CASCADE,
     INDEX idx_expense_images_expense_id (expense_id)

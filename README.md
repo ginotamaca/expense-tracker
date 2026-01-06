@@ -19,6 +19,7 @@ A Spring Boot 3.x REST API for managing personal expenses with support for multi
 - **springdoc-openapi** (Swagger UI)
 - **JJWT** (JSON Web Token implementation)
 - **BCrypt** (password hashing)
+- **AWS SDK v2** (S3 file storage)
 - **JUnit 5 + H2** (testing)
 
 ## 📋 Prerequisites
@@ -99,6 +100,7 @@ Open your browser and navigate to:
 - `GET /api/v1/expenses/{id}` - Get expense by ID
 - `PATCH /api/v1/expenses/{id}` - Update expense
 - `DELETE /api/v1/expenses/{id}` - Delete expense
+- `POST /api/v1/expenses/{id}/images` - Upload receipt image (multipart/form-data)
 
 **Authentication:** All expense endpoints require `Authorization: Bearer <token>` header.
 
@@ -185,10 +187,10 @@ Tests use H2 in-memory database with MySQL compatibility mode.
    - Add refresh token mechanism
    - Implement rate limiting
 
-2. **S3 Integration**
-   - Implement actual AWS S3 service for receipt uploads
-   - Add pre-signed URL generation for secure uploads
+2. **S3 Enhancements**
+   - Add pre-signed URL generation for secure direct uploads
    - Implement multipart uploads for large files
+   - Add S3 orphaned file cleanup job
 
 3. **Analytics & Reporting**
    - Add QueryDSL or jOOQ for complex queries

@@ -46,9 +46,15 @@ public class ExpenseImage {
     @Column(name = "url", length = 1024)
     private String url;
 
+    @Column(name = "content_type", length = 100)
+    private String contentType;
+
+    @Column(name = "size_bytes")
+    private Long sizeBytes;
+
     @Enumerated(EnumType.STRING)
-    @Column(name = "type", length = 50, nullable = false, columnDefinition = "varchar(50)")
-    private ImageType type;
+    @Column(name = "image_type", length = 20, columnDefinition = "varchar(20)")
+    private ImageType imageType;
 
     @Column(name = "uploaded_at")
     private Instant uploadedAt;
@@ -59,6 +65,9 @@ public class ExpenseImage {
             id = UUID.randomUUID().toString();
         }
         uploadedAt = Instant.now();
+        if (imageType == null) {
+            imageType = ImageType.RECEIPT;
+        }
     }
 }
 

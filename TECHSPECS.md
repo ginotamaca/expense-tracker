@@ -49,7 +49,8 @@ src/main/java/com/ginotamaca/projects/expensetracker/
 │   ├── EntityNotFoundException.java
 │   └── GlobalExceptionHandler.java    # @ControllerAdvice
 ├── mapper/
-│   └── ExpenseMapper.java             # MapStruct mapper
+│   ├── ExpenseMapper.java             # MapStruct mapper for expenses
+│   └── ExpenseImageMapper.java        # MapStruct mapper for expense images
 ├── repository/
 │   ├── UserRepository.java
 │   ├── ExpenseRepository.java
@@ -72,7 +73,8 @@ src/main/java/com/ginotamaca/projects/expensetracker/
     └── impl/
         ├── AuthServiceImpl.java       # Auth implementation
         ├── ExpenseServiceImpl.java    # Expense implementation
-        └── LocalS3StubService.java    # S3 stub implementation
+        ├── AwsS3Service.java          # AWS S3 SDK v2 implementation
+        └── LocalS3StubService.java    # S3 stub for testing
 
 src/main/resources/
 ├── application.yml                    # Main configuration
@@ -156,7 +158,9 @@ CREATE TABLE expense_images (
     expense_id CHAR(36) NOT NULL,
     s3_key VARCHAR(512),
     url VARCHAR(1024),
-    type VARCHAR(50) NOT NULL,
+    content_type VARCHAR(100) COMMENT 'MIME type of the image',
+    size_bytes BIGINT COMMENT 'File size in bytes',
+    image_type VARCHAR(20) DEFAULT 'RECEIPT' COMMENT 'RECEIPT, OTHER',
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE CASCADE,
     INDEX idx_expense_images_expense_id (expense_id)
@@ -366,6 +370,43 @@ Delete an expense.
 **Response (204 No Content):** Successfully deleted
 **Response (404 Not Found):** If expense doesn't exist or belongs to another user
 
+#### POST /api/v1/expenses/{id}/images
+Upload a receipt image to an expense.
+
+**Request:** `multipart/form-data`
+- `file` (required): Image file (JPEG, PNG, or WebP)
+- `imageType` (optional): `RECEIPT` or `OTHER` (default: `RECEIPT`)
+
+**File Validation:**
+- **Allowed types:** `image/jpeg`, `image/png`, `image/webp`
+- **Max size:** 10MB
+
+**Response (201 Created):**
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "expenseId": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+  "s3Key": "receipts/2024/01/user-abc/uuid.jpg",
+  "url": "https://bucket.s3.region.amazonaws.com/receipts/2024/01/user-abc/uuid.jpg",
+  "contentType": "image/jpeg",
+  "sizeBytes": 2048576,
+  "imageType": "RECEIPT",
+  "uploadedAt": "2024-01-15T10:30:00Z"
+}
+```
+
+**Error Responses:**
+- **400 Bad Request:** Invalid file type, oversized file, or empty file
+- **404 Not Found:** Expense not found or belongs to another user
+
+**Example cURL:**
+```bash
+curl -X POST http://localhost:8080/api/v1/expenses/{expenseId}/images \
+  -H "Authorization: Bearer <your-token>" \
+  -F "file=@receipt.jpg" \
+  -F "imageType=RECEIPT"
+```
+
 ## 📝 Expense Categories
 
 The system supports the following predefined categories:
@@ -500,6 +541,16 @@ app:
   jwt:
     secret: <your-base64-secret>       # Generate with: openssl rand -base64 32
     expiration-ms: 86400000            # 24 hours
+  
+  # S3 Configuration
+  s3:
+    enabled: true                      # Set to true to enable AWS S3 uploads
+    bucket-name: expense-tracker-receipts
+    region: us-east-1
+    access-key: <your-aws-access-key>
+    secret-key: <your-aws-secret-key>
+    max-file-size-mb: 10
+    allowed-content-types: image/jpeg,image/png,image/webp
 
 # Server
 server:
@@ -587,6 +638,13 @@ Key dependencies from `pom.xml`:
     <groupId>org.springdoc</groupId>
     <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
     <version>2.3.0</version>
+</dependency>
+
+<!-- AWS SDK v2 for S3 -->
+<dependency>
+    <groupId>software.amazon.awssdk</groupId>
+    <artifactId>s3</artifactId>
+    <version>2.21.29</version>
 </dependency>
 
 <!-- Testing -->

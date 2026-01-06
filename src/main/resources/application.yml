@@ -23,6 +23,14 @@ app:
   jwt:
     secret: S3b3xtNzkil+8ObQctwP1zd7nyVBd6Gi61ot40FooA4=
     expiration-ms: 86400000 # 1 day
+  s3:
+    enabled: ${AWS_S3_ENABLED:false}
+    bucket-name: ${AWS_S3_BUCKET:expense-tracker-receipts}
+    region: ${AWS_REGION:us-east-1}
+    access-key: ${AWS_ACCESS_KEY_ID:<place_your_aws_access_key_here>}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:<place_your_aws_secret_key_here>}
+    max-file-size-mb: 10
+    allowed-content-types: image/jpeg,image/png,image/webp
 
 server:
   port: 8080

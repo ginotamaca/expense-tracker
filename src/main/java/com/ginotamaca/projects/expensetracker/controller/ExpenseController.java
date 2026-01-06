@@ -1,8 +1,10 @@
 package com.ginotamaca.projects.expensetracker.controller;
 
 import com.ginotamaca.projects.expensetracker.domain.enums.Category;
+import com.ginotamaca.projects.expensetracker.domain.enums.ImageType;
 import com.ginotamaca.projects.expensetracker.dto.request.CreateExpenseRequest;
 import com.ginotamaca.projects.expensetracker.dto.request.UpdateExpenseRequest;
+import com.ginotamaca.projects.expensetracker.dto.response.ExpenseImageResponse;
 import com.ginotamaca.projects.expensetracker.dto.response.ExpenseResponse;
 import com.ginotamaca.projects.expensetracker.service.ExpenseService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,6 +23,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
@@ -157,5 +162,30 @@ public class ExpenseController {
         expenseService.deleteExpense(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/{expenseId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Upload receipt image",
+            description = "Uploads a receipt image to an expense. Allowed types: image/jpeg, image/png, image/webp. Max size: 10MB")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Image uploaded successfully",
+                    content = @Content(schema = @Schema(implementation = ExpenseImageResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid file type, size, or empty file"),
+            @ApiResponse(responseCode = "404", description = "Expense not found")
+    })
+    public ResponseEntity<ExpenseImageResponse> uploadImage(
+            @Parameter(description = "Expense ID (UUID)")
+            @PathVariable String expenseId,
+
+            @Parameter(description = "Image file (JPEG, PNG, or WebP)")
+            @RequestParam("file") MultipartFile file,
+
+            @Parameter(description = "Image type (RECEIPT or OTHER)")
+            @RequestParam(value = "imageType", defaultValue = "RECEIPT") ImageType imageType) {
+
+        log.info("Received request to upload image for expense ID: {}", expenseId);
+        ExpenseImageResponse response = expenseService.uploadImage(expenseId, file, imageType);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }
